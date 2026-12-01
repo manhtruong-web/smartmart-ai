@@ -1,6 +1,7 @@
 """Đọc cấu hình từ biến môi trường, không ghi khóa bí mật trong mã nguồn."""
 
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,6 +21,7 @@ class Settings(BaseSettings):
     database_pool_timeout_seconds: int = Field(default=30, ge=1, le=300)
     database_pool_recycle_seconds: int = Field(default=1800, ge=60, le=86400)
     database_allow_sqlite_fallback: bool = False
+    cors_allowed_origins: str = ""
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
     gemini_vision_model: str = "gemini-3.5-flash-lite"
@@ -102,6 +104,39 @@ class Settings(BaseSettings):
     @property
     def allowed_image_type_set(self) -> set[str]:
         return {item.strip().lower() for item in self.allowed_image_types.split(",")}
+
+    @property
+    def cors_allowed_origin_list(self) -> list[str]:
+        origins: list[str] = []
+        for value in self.cors_allowed_origins.split(","):
+            origin = value.strip().rstrip("/")
+            if not origin:
+                continue
+            parsed = urlsplit(origin)
+            if (
+                origin == "*"
+                or parsed.scheme not in {"http", "https"}
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.path not in {"", "/"}
+                or parsed.query
+                or parsed.fragment
+                or (
+                    parsed.scheme != "https"
+                    and (
+                        not self.debug
+                        or parsed.hostname.casefold()
+                        not in {"localhost", "127.0.0.1", "::1"}
+                    )
+                )
+            ):
+                raise ValueError(
+                    "CORS_ALLOWED_ORIGINS must contain only HTTPS origins "
+                    "(HTTP is allowed for local development)."
+                )
+            origins.append(origin)
+        return list(dict.fromkeys(origins))
 
     @property
     def health_reference_domain_set(self) -> set[str]:

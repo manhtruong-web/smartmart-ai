@@ -83,6 +83,9 @@ khác. Không đưa `backend/.env` vào image hoặc Git. Gắn dữ liệu ản
 index FAISS và hồ sơ sản phẩm đã xác minh từ môi trường triển khai; các dữ liệu
 này không được đóng gói trong repository.
 
+Hướng dẫn triển khai frontend Vercel, backend Render, cấu hình Azure SQL,
+Environment Variables và giới hạn lưu trữ xem tại [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ### Cấu hình database và Gemini
 
 Các biến `DATABASE_CONNECT_TIMEOUT_SECONDS`, `DATABASE_POOL_SIZE`,

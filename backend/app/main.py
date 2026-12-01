@@ -99,13 +99,20 @@ from .visual_search_admin import (
 logger = logging.getLogger(__name__)
 app = FastAPI()
 
-
-# App instance moved earlier
+cors_allowed_origins = settings.cors_allowed_origin_list
+if settings.debug:
+    cors_allowed_origins.extend(
+        [
+            "http://localhost:5500",
+            "http://127.0.0.1:5500",
+        ]
+    )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=cors_allowed_origins,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Admin-Token"],
+    max_age=600,
 )
 
 

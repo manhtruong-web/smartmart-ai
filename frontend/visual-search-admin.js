@@ -1,7 +1,12 @@
 "use strict";
 
 (() => {
-  const API = "http://127.0.0.1:8010";
+  const API = window.SMARTMART_API_BASE || (
+    ["localhost", "127.0.0.1"].includes(window.location.hostname)
+      && window.location.port === "5500"
+      ? "http://127.0.0.1:8010"
+      : ""
+  );
   const authForm = document.querySelector("#visualAdminAuthForm");
   const tokenInput = document.querySelector("#visualAdminToken");
   const dashboard = document.querySelector("#visualAdminDashboard");

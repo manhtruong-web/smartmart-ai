@@ -35,3 +35,4 @@ tmp*/
 # Hệ điều hành và IDE
 .DS_Store
 .vscode/
+.vercel/
