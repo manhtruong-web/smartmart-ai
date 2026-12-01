@@ -9,6 +9,28 @@ dataset/GroceryStoreDataset/
 models/*
 faiss_index/*
 !faiss_index/.gitkeep
+backend/static/Images/Recipes/*.webp
+backend/static/Images/Recipes/*.json
+backend/data/smartmart-fallback.sqlite3
+backend/data/smartmart-fallback.sqlite3-shm
+backend/data/smartmart-fallback.sqlite3-wal
+backend/static/Images/Products/
+backend/knowledge/products_knowledge.csv
+backend/knowledge/products_knowledge.json
+backend/knowledge/product_knowledge_drafts.json
+backend/knowledge/product_knowledge_ai_review-*.json
+
+# Local runtime artifacts and backups
+*.log
+*.db
+*.sqlite3*
+*.zip
+*.bak*
+.tmp*/
+.codex-*/
+scratch/
+test-*/
+tmp*/
 
 # Hệ điều hành và IDE
 .DS_Store

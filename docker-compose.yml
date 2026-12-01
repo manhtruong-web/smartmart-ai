@@ -1,0 +1,39 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - backend/.env
+    environment:
+      DATASET_DIR: /app/data/GroceryStoreDataset/dataset
+      FAISS_INDEX_DIR: /app/data/faiss_index
+    volumes:
+      - ./backend/static:/app/static
+      - ./dataset:/app/data/GroceryStoreDataset:ro
+      - ./faiss_index:/app/data/faiss_index
+      - ./backend/knowledge:/app/knowledge:ro
+    expose:
+      - "8000"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5).read()"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${SMARTMART_HTTP_PORT:-8080}:80"
+    restart: unless-stopped

@@ -1,32 +1,9 @@
-"""Đọc metadata FAISS và tìm ảnh gần nhất."""
+"""Tìm kiếm ảnh tương tự trực tiếp từ SQL Server.
 
-import json
-from pathlib import Path
+Đã thay thế hoàn toàn cơ chế lấy ảnh từ dataset bên ngoài / GitHub.
+Dữ liệu ảnh và vector embedding được lưu trữ và truy xuất từ SQL Server.
+"""
 
-import faiss
-import numpy as np
+from .image_service import ImageIndex, ProductImageSearchEngine
 
-from .model import extract_feature
-
-
-class ImageIndex:
-    def __init__(self, index_dir: Path):
-        self.index_path = index_dir / "products.index"
-        self.metadata_path = index_dir / "metadata.json"
-        self.index = faiss.read_index(str(self.index_path)) if self.index_path.exists() else None
-        self.metadata = (
-            json.loads(self.metadata_path.read_text(encoding="utf-8"))
-            if self.metadata_path.exists()
-            else []
-        )
-
-    def search(self, image, top_k: int) -> list[dict]:
-        if self.index is None or not self.metadata:
-            raise RuntimeError("Chưa có FAISS index. Hãy chạy scripts/build_index.py trước.")
-        query = np.expand_dims(extract_feature(image), axis=0)
-        scores, indexes = self.index.search(query, min(top_k, self.index.ntotal))
-        return [
-            {**self.metadata[int(index)], "similarity": round(float(score), 4)}
-            for score, index in zip(scores[0], indexes[0])
-            if index >= 0
-        ]
+__all__ = ["ImageIndex", "ProductImageSearchEngine"]

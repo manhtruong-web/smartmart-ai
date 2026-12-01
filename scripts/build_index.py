@@ -1,23 +1,28 @@
 """Tạo FAISS index từ tập train; val/test không dùng để xây index."""
 
 import json
+import sys
 from pathlib import Path
 
 import faiss
 import numpy as np
 from PIL import Image
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 from dataset_reader import read_split
 from backend.app.model import extract_feature
 
 
 def main() -> None:
-    dataset_dir = Path("dataset/GroceryStoreDataset/dataset")
+    dataset_dir = PROJECT_ROOT / "dataset/GroceryStoreDataset/dataset"
     classes = {
         int(item["Class ID (int)"]): item["Class Name (str)"]
         for item in __import__("dataset_reader").read_classes(dataset_dir)
     }
-    output_dir = Path("faiss_index")
+    output_dir = PROJECT_ROOT / "faiss_index"
     output_dir.mkdir(exist_ok=True)
     rows = read_split(dataset_dir, "train")
     vectors, metadata = [], []

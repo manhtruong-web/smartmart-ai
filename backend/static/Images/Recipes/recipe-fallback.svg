@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">Food photo placeholder</title>
+  <desc id="desc">A warm illustration of a plated meal, shown while a recipe image is unavailable.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#f6faf4"/><stop offset="1" stop-color="#e5efe5"/></linearGradient>
+    <radialGradient id="plate"><stop stop-color="#fff"/><stop offset=".78" stop-color="#fff"/><stop offset=".82" stop-color="#e8eee8"/><stop offset=".9" stop-color="#fff"/></radialGradient>
+    <linearGradient id="food" x2="0" y2="1"><stop stop-color="#dfa05b"/><stop offset="1" stop-color="#9e5531"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" rx="28" fill="url(#bg)"/>
+  <ellipse cx="404" cy="430" rx="232" ry="38" fill="#294834" opacity=".12"/>
+  <ellipse cx="400" cy="300" rx="245" ry="205" fill="url(#plate)" stroke="#dce5dc" stroke-width="8"/>
+  <ellipse cx="400" cy="304" rx="166" ry="124" fill="#edf2e8"/>
+  <g fill="url(#food)" stroke="#85492c" stroke-width="5">
+    <path d="M278 260q18-42 67-31l35 36q8 24-18 45l-47 8q-39-14-37-58z"/>
+    <path d="M387 222q25-27 63-9l29 44q1 30-31 45l-43-9q-30-29-18-71z"/>
+    <path d="M472 287q31-19 60 5l10 43q-10 31-44 35l-39-26q-14-32 13-57z"/>
+    <path d="M331 333q25-27 63-9l29 43q1 30-31 45l-43-9q-30-29-18-70z"/>
+  </g>
+  <g fill="#5d8b4f"><path d="M330 197q-42-52-76-8 23 39 76 8z"/><path d="M482 194q39-54 77-13-19 42-77 13z"/><path d="M515 374q34 44 69 11-17-36-69-11z"/></g>
+  <g fill="#d7784f"><circle cx="287" cy="326" r="15"/><circle cx="502" cy="231" r="13"/><circle cx="365" cy="204" r="10"/></g>
+</svg>
