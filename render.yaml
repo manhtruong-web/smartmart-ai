@@ -4,7 +4,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    branch: main
+    branch: deploy/prepare-production
     dockerContext: .
     dockerfilePath: ./backend/Dockerfile
     healthCheckPath: /api/health
@@ -14,9 +14,11 @@ services:
       - key: DATABASE_ALLOW_SQLITE_FALLBACK
         value: "false"
       - key: DATABASE_POOL_SIZE
-        value: "3"
-      - key: DATABASE_MAX_OVERFLOW
         value: "2"
+      - key: DATABASE_MAX_OVERFLOW
+        value: "1"
+      - key: FAISS_INDEX_DIR
+        value: /app/data/faiss_index
       - key: CORS_ALLOWED_ORIGINS
         value: https://smartmart-ai.vercel.app
       - key: DATABASE_URL

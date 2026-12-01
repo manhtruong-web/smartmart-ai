@@ -77,10 +77,14 @@ thay đổi schema chỉ để né giới hạn này khi chưa backup và xác n
 `https://smartmart-ai-api.onrender.com/api/*`.
 
 1. Import repository `manhtruong-web/smartmart-ai` vào Vercel.
-2. Chọn branch `main`, Root Directory là repository root (không đổi thành
-   `frontend`), Framework Preset `Other`. Giữ output directory theo `vercel.json`.
-3. Deploy. Vercel không cần API key hay database credentials; API được proxy qua
-   Render.
+2. Với project đã có Production Branch là `main`, push branch
+   `deploy/prepare-production` sẽ tạo Preview Deployment; Root Directory là
+   repository root (không đổi thành `frontend`), Framework Preset `Other`. Giữ
+   output directory theo `vercel.json`.
+3. Vercel không cần API key hay database credentials; API được proxy qua Render.
+   Preview URL có thể bị giới hạn bởi Deployment Protection. Kiểm tra quyền
+   truy cập bằng cửa sổ riêng tư trước khi chia sẻ; không tắt bảo vệ Production
+   để mở Preview.
 4. Sau khi tạo Render service, kiểm tra URL thật của nó. Nếu khác
    `https://smartmart-ai-api.onrender.com`, sửa destination trong
    `vercel.json` rồi deploy lại.
@@ -88,15 +92,27 @@ thay đổi schema chỉ để né giới hạn này khi chưa backup và xác n
    `CORS_ALLOWED_ORIGINS` trên Render, ví dụ thêm custom domain theo dạng
    `https://shop.example.com` (không có dấu `/` cuối).
 
+**Lưu ý:** deployment đầu tiên của một Vercel project mới luôn được đánh dấu
+Production, kể cả khi chọn branch review. Nếu cần Preview để kiểm thử an toàn,
+dùng project hiện có có Production Branch là `main`; nếu tạo project mới, xem
+kỹ branch/domain trước khi xác nhận lần deploy đầu.
+
+Để có production domain trước khi merge `main`, cần chủ động cấu hình
+`deploy/prepare-production` làm Production Branch hoặc promote deployment sau
+khi đã kiểm tra API/database. Đây là thay đổi trong Vercel Dashboard, không tự
+thực hiện ở bước Preview; sau này nếu chuyển production về `main`, phải đổi cấu
+hình branch tương ứng.
+
 ## 3. Render (backend)
 
 `render.yaml` tạo Blueprint web service `smartmart-ai-api`, Docker runtime,
-region Singapore, health check `/api/health`, branch `main`. Blueprint chọn
-Free để thử nghiệm; xem giới hạn quan trọng ở mục chi phí.
+region Singapore, health check `/api/health`, branch
+`deploy/prepare-production`. Blueprint chọn Free để thử nghiệm; xem giới hạn
+quan trọng ở mục chi phí.
 
 1. Kết nối tài khoản GitHub với Render và cấp quyền đọc repository.
 2. Chọn **New > Blueprint**, repository `manhtruong-web/smartmart-ai`, branch
-   `main`, xác nhận `render.yaml`.
+   `deploy/prepare-production`, xác nhận `render.yaml`.
 3. Render sẽ yêu cầu `DATABASE_URL` và `GEMINI_API_KEY`; nhập trong Dashboard
    Secrets, không đưa vào Git. `ADMIN_API_TOKEN` được Render tạo tự động.
 4. Kiểm tra `CORS_ALLOWED_ORIGINS` đúng domain Vercel, sau đó deploy Blueprint.
@@ -109,6 +125,9 @@ Free để thử nghiệm; xem giới hạn quan trọng ở mục chi phí.
 
 Không có lệnh migration tự chạy trong Blueprint. Render cấp `PORT` (thường là
 10000); Docker command dùng giá trị đó và lắng nghe `0.0.0.0`.
+Sau khi branch này được duyệt và merge, đổi service branch trong `render.yaml`
+thành `main` trong một thay đổi được review riêng; lần triển khai hiện tại không
+đụng tới `main`.
 
 ## 4. Azure SQL và chuyển dữ liệu từ SQL Server Express
 
@@ -156,9 +175,20 @@ mssql+pyodbc://<sql-user>:<url-encoded-password>@<server>.database.windows.net:1
 
 Với database lớn hoặc BACPAC không tương thích, dùng Azure Database Migration
 Service hoặc quy trình migration online/offline đã được DBA đánh giá; không
-chuyển dữ liệu bằng cách sửa schema tùy tiện. Azure SQL Database free tier có
-quota và giới hạn phù hợp cho phát triển; điều kiện nhập database hiện có, SLA
-và chi phí overage cần kiểm tra theo subscription trước khi chọn.
+chuyển dữ liệu bằng cách sửa schema tùy tiện. Azure SQL Database Free tier có
+100,000 vCore-seconds, 32 GB data và 32 GB backup mỗi tháng, nhưng Microsoft
+không cho restore/convert database hiện có vào Free tier. Vì vậy không dùng nó
+làm đích trực tiếp nếu phải giữ database SQL Express hiện tại.
+
+Để giữ nguyên dữ liệu với chi phí thấp, lấy trước kích thước database và so sánh
+giá theo region trong Azure Pricing Calculator. Nếu database không quá 2 GB và
+thử tải đạt, Azure SQL Basic DTU là mức provisioned nhỏ nhất (5 DTU); giới hạn
+compute/connection thấp nên không mặc định phù hợp production. Với traffic thưa,
+so sánh General Purpose serverless ở mức vCore thấp và auto-pause: compute có
+thể về 0 khi pause, nhưng vẫn tính storage/backup và lần truy cập đầu có độ trễ
+resume. Import BACPAC vào database mới ở tier phù hợp, giữ SQL Express làm
+rollback, rồi chỉ chuyển `DATABASE_URL` sau khi đối chiếu dữ liệu. Không thể
+chốt loại rẻ nhất nếu chưa biết kích thước DB, traffic, region và quota.
 
 ## 5. Environment Variables
 
@@ -172,13 +202,14 @@ và chi phí overage cần kiểm tra theo subscription trước khi chọn.
 | `DATABASE_ALLOW_SQLITE_FALLBACK` | Render | `false`; không bật trên production |
 | `DATABASE_CONNECT_TIMEOUT_SECONDS` | Render, tùy chọn | Timeout mở kết nối |
 | `DATABASE_QUERY_TIMEOUT_SECONDS` | Render, tùy chọn | Timeout truy vấn |
-| `DATABASE_POOL_SIZE`, `DATABASE_MAX_OVERFLOW` | Render, tùy chọn | Blueprint đặt pool nhỏ cho Free |
+| `DATABASE_POOL_SIZE`, `DATABASE_MAX_OVERFLOW` | Render, tùy chọn | Blueprint giới hạn tối đa 3 kết nối để tương thích Azure SQL Basic; điều chỉnh theo tier và số instance |
+| `FAISS_INDEX_DIR` | Render Blueprint/Docker | `/app/data/faiss_index`; đường dẫn ghi được trong container, nhưng ephemeral trên Free |
 | `GEMINI_API_KEYS`, `GEMINI_API_KEY_1...` | Render, tùy chọn | Danh sách key; biến danh sách dùng dấu phẩy; vẫn là secret |
 | `GEMINI_PRIMARY_KEY` | Render, tùy chọn | Chọn biến key chính |
 | `GEMINI_MODEL`, `GEMINI_VISION_MODEL`, `GEMINI_RECIPE_MODEL`, `GEMINI_IMAGE_MODEL` | Render, tùy chọn | Mặc định lấy từ `config.py` |
 | `VISUAL_SEARCH_VISION_ENABLED` | Render, tùy chọn | Cho phép gửi ảnh tới Gemini Vision |
 | `WEB_SEARCH_API_KEY`, `WEB_SEARCH_CX` | Render, tùy chọn | Chỉ khi chọn provider cần key |
-| `DATASET_DIR`, `FAISS_INDEX_DIR` | Render, tùy chọn | Đường dẫn filesystem; cần lưu ý filesystem Free không bền vững |
+| `DATASET_DIR` | Render, tùy chọn | Cần cung cấp dataset nếu các đường dẫn ảnh trong SQL trỏ vào dataset đó |
 | `PORT` | Render tự cấp | Không tự đặt cổng cố định trên Render |
 
 Các biến Gemini timeout/retry/quota, web search, allowed image types và giới hạn
@@ -241,19 +272,25 @@ backup hay ảnh sản phẩm.
 - **SQLite hoặc catalog rỗng:** production phải có Azure SQL `DATABASE_URL`;
   giữ `DEBUG=false` và `DATABASE_ALLOW_SQLITE_FALLBACK=false`.
 - **Ảnh placeholder/no indexed products:** cung cấp ảnh ở storage mà app truy
-  cập được, giữ nguyên các đường dẫn `SanPham.Anh`, tạo lại FAISS index; Render
-  Free không giữ file/index sau restart.
+  cập được, giữ nguyên các đường dẫn `SanPham.Anh`, tạo lại FAISS index. Docker
+  đặt cache/index ở `/app/data/faiss_index` để tránh ghi vào `/faiss_index` ở
+  filesystem root; Render Free vẫn làm mất cache/index sau restart.
 - **Lịch sử chat lỗi:** xác nhận migrations cần thiết đã có, đặc biệt cột
   `AI_Conversation.SessionKey`, và kiểm tra quyền ghi vào `AI_Conversation` /
   `AI_ChatMessage`.
 - **Gemini unavailable/429:** kiểm tra secret `GEMINI_API_KEY`, model được tài
   khoản hỗ trợ, quota và Render outbound access. Không in key trong logs.
-- **Render free chậm, restart hoặc OOM:** Free service sleep sau thời gian không
-  có request, có cold start, filesystem tạm và giới hạn tài nguyên; đây không
-  phải cấu hình phù hợp cho dữ liệu cần lưu bền vững, model ảnh nặng hoặc
-  production có SLA.
+- **Render free chậm, restart hoặc OOM:** service ngủ sau 15 phút không có
+  request, thường mất khoảng một phút để thức dậy, filesystem tạm và không có
+  persistent disk. Render cũng cảnh báo Free không dành cho production và có
+  thể suspend service phát sinh nhiều outbound traffic. Không dùng cho dữ liệu
+  cần lưu bền vững, model ảnh nặng hoặc production cần SLA.
 - **Azure SQL free tier:** kiểm tra quota, eligibility và chi phí trước khi
   import; khi vượt quota có thể pause hoặc phát sinh phí tùy lựa chọn.
+- **Azure SQL Basic connection limit:** Basic chỉ cho tối đa 3 external
+  connections/database; Blueprint giới hạn pool tổng cộng 3. Nếu scale số
+  instance hoặc chọn cấu hình khác, tính tổng connections của tất cả instance
+  trước khi tăng pool.
 
 ## Tham khảo chính thức
 
@@ -264,4 +301,7 @@ backup hay ảnh sản phẩm.
   [free instance limitations](https://render.com/docs/free) và
   [outbound IP ranges](https://render.com/docs/outbound-ip-addresses).
 - [Microsoft: export database to BACPAC](https://learn.microsoft.com/en-us/azure/azure-sql/database/database-export?view=azuresql)
-  và [Azure SQL free tier](https://learn.microsoft.com/en-us/azure/azure-sql/database/free-tier?view=azuresql).
+  và [Azure SQL free tier](https://learn.microsoft.com/en-us/azure/azure-sql/database/free-tier?view=azuresql),
+  [Basic DTU limits](https://learn.microsoft.com/en-us/azure/azure-sql/database/resource-limits-dtu-single-databases?view=azuresql),
+  [serverless compute](https://learn.microsoft.com/en-us/azure/azure-sql/database/serverless-tier-overview?view=azuresql).
+- [Vercel Preview/Production environments and first deployment](https://vercel.com/docs/deployments/environments).

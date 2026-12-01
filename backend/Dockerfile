@@ -2,7 +2,8 @@ FROM python:3.12-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    FAISS_INDEX_DIR=/app/data/faiss_index
 
 WORKDIR /app
 
@@ -24,7 +25,7 @@ RUN python -m pip install --upgrade pip \
 COPY backend/app ./app
 COPY backend/knowledge ./knowledge
 COPY backend/static/Images/Recipes/recipe-fallback.svg ./static/Images/Recipes/recipe-fallback.svg
-RUN mkdir -p /app/static/Images/Products /app/data
+RUN mkdir -p /app/static/Images/Products /app/data /app/data/faiss_index
 
 RUN useradd --create-home --uid 10001 appuser \
     && chown -R appuser:appuser /app
